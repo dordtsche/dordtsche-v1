@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { BackToTop } from "@/components/site/BackToTop";
 import { company } from "@/lib/site-data";
 import { LockGate } from "hotpax";
 
@@ -104,6 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": "Organization",
           name: company.name,
           email: company.email,
+          telephone: company.phones,
           logo: "https://project--3ef5d425-ed0b-4b9d-88ab-c9427439a79f.lovable.app/logo.png",
           address: {
             "@type": "PostalAddress",
@@ -151,6 +153,7 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <Footer />
+        <BackToTop />
       </LockGate>
     </QueryClientProvider>
   );

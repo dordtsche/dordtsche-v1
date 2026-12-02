@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Facebook, Linkedin, Mail, Menu, Phone, Twitter, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { company, services } from "@/lib/site-data";
 
 const nav = [
@@ -10,9 +10,149 @@ const nav = [
   { to: "/contact", label: "Contact", hasDropdown: false },
 ] as const;
 
+const HOVER_OPEN_DELAY = 80;
+const HOVER_CLOSE_DELAY = 200;
+
+/**
+ * Desktop services navigation. The label links to the services page, while the
+ * panel opens on hover or, for touch and keyboard users, via the arrow button.
+ */
+function ServicesDropdown() {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const hovering = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Any immediate change cancels a pending hover change.
+  const setNow = (next: boolean) => {
+    clearTimeout(timer.current);
+    setOpen(next);
+  };
+
+  const onHover = (e: PointerEvent, inside: boolean) => {
+    if (e.pointerType === "touch") return;
+    hovering.current = inside;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(
+      () => setOpen(inside),
+      inside ? HOVER_OPEN_DELAY : HOVER_CLOSE_DELAY,
+    );
+  };
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: globalThis.PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onEscape = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (panelRef.current?.contains(document.activeElement)) toggleRef.current?.focus();
+      clearTimeout(timer.current);
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [open]);
+
+  const onArrowKeys = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const links = Array.from(panelRef.current?.querySelectorAll("a") ?? []);
+    const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+    if (index === -1 && e.key === "ArrowUp") return;
+    e.preventDefault();
+    setNow(true);
+    const next = e.key === "ArrowDown" ? Math.min(index + 1, links.length - 1) : index - 1;
+    // Wait a frame so the panel is visible, and therefore focusable.
+    requestAnimationFrame(() => (next < 0 ? toggleRef.current : links[next])?.focus());
+  };
+
+  const linkClass =
+    "block px-4 py-3 transition-colors hover:bg-muted hover:text-primary focus-visible:bg-muted focus-visible:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+
+  return (
+    <div
+      ref={rootRef}
+      className="relative flex items-center"
+      onPointerEnter={(e) => onHover(e, true)}
+      onPointerLeave={(e) => onHover(e, false)}
+      onKeyDown={onArrowKeys}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setNow(false);
+      }}
+    >
+      <Link
+        to="/services"
+        activeProps={{ className: "text-primary" }}
+        onClick={() => setNow(false)}
+        className={`py-3 font-display text-sm font-semibold uppercase tracking-[0.14em] transition-colors hover:text-primary ${open ? "text-primary" : ""}`}
+      >
+        Services
+      </Link>
+      <button
+        ref={toggleRef}
+        type="button"
+        aria-label="Services submenu"
+        aria-expanded={open}
+        aria-controls="services-dropdown"
+        onClick={(e) => {
+          // A mouse click must not close the panel that hovering just opened.
+          const isMouseOver = e.detail > 0 && hovering.current;
+          setNow(isMouseOver || !open);
+        }}
+        className={`-mr-2 flex h-11 w-8 cursor-pointer items-center justify-center transition-colors hover:text-primary ${open ? "text-primary" : ""}`}
+      >
+        <ChevronDown
+          className={`size-4 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          aria-hidden
+        />
+      </button>
+
+      {/* Top padding bridges the gap, so the pointer never leaves the menu on its way down. */}
+      <div
+        ref={panelRef}
+        id="services-dropdown"
+        className={`absolute -left-4 top-full z-50 w-72 pt-2 transition-[opacity,translate,visibility] duration-200 ease-out motion-reduce:transition-none ${
+          open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0"
+        }`}
+      >
+        <div className="overflow-hidden rounded-lg border border-border bg-background shadow-lg">
+          <Link
+            to="/services"
+            activeOptions={{ exact: true }}
+            activeProps={{ className: "text-primary" }}
+            onClick={() => setNow(false)}
+            className={`${linkClass} border-b border-border font-display text-sm font-semibold uppercase tracking-[0.12em]`}
+          >
+            All Services
+          </Link>
+          {services.map((s) => (
+            <Link
+              key={s.slug}
+              to="/services/$slug"
+              params={{ slug: s.slug }}
+              activeProps={{ className: "bg-muted text-primary" }}
+              onClick={() => setNow(false)}
+              className={`${linkClass} text-sm`}
+            >
+              {s.name}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Header() {
   const [open, setOpen] = useState(false);
-  const [servicesOpen, setServicesOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
 
   const closeAll = () => {
@@ -36,7 +176,18 @@ export function Header() {
             Refined petroleum supply on <span className="text-primary">FOB terms worldwide</span>
           </p>
           <div className="flex items-center gap-4 opacity-80">
-            <span className="hidden sm:inline">KvK {company.kvk}</span>
+            <div className="hidden items-center gap-4 border-r border-navy-foreground/25 pr-4 md:flex">
+              {company.phones.map((phone) => (
+                <a
+                  key={phone}
+                  href={`tel:${phone.replace(/\s/g, "")}`}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-primary"
+                >
+                  <Phone className="size-3.5 text-primary" aria-hidden /> {phone}
+                </a>
+              ))}
+            </div>
+            <span className="hidden sm:inline md:hidden lg:inline">KvK {company.kvk}</span>
             <Facebook className="size-3.5" aria-hidden />
             <Twitter className="size-3.5" aria-hidden />
             <Linkedin className="size-3.5" aria-hidden />
@@ -59,48 +210,7 @@ export function Header() {
           <nav className="hidden items-center gap-8 lg:flex">
             {nav.map((item) =>
               item.hasDropdown ? (
-                <div
-                  key={item.to}
-                  className="relative"
-                >
-                  <button
-                    type="button"
-                    aria-label="Toggle services menu"
-                    aria-expanded={servicesOpen}
-                    aria-haspopup="true"
-                    onClick={() => setServicesOpen((v) => !v)}
-                    className="flex items-center gap-1 font-display text-sm font-semibold uppercase tracking-[0.14em] transition-colors hover:text-primary"
-                  >
-                    {item.label}
-                    <ChevronDown
-                      className={`size-4 transition-transform ${servicesOpen ? "rotate-180" : ""}`}
-                      aria-hidden
-                    />
-                  </button>
-
-                  {servicesOpen && (
-                    <div className="absolute left-0 top-full z-50 mt-1 w-64 overflow-hidden rounded-lg border border-border bg-background shadow-lg">
-                      <Link
-                        to="/services"
-                        className="block border-b border-border px-4 py-2.5 font-display text-sm font-semibold uppercase tracking-[0.12em] text-foreground hover:bg-muted hover:text-primary"
-                        onClick={() => setServicesOpen(false)}
-                      >
-                        All Services
-                      </Link>
-                      {services.map((s) => (
-                        <Link
-                          key={s.slug}
-                          to="/services/$slug"
-                          params={{ slug: s.slug }}
-                          className="block px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-muted hover:text-primary"
-                          onClick={() => setServicesOpen(false)}
-                        >
-                          {s.name}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <ServicesDropdown key={item.to} />
               ) : (
                 <Link
                   key={item.to}
@@ -117,7 +227,7 @@ export function Header() {
 
           <div className="hidden items-center gap-3 xl:flex">
             <span className="flex size-11 items-center justify-center bg-primary text-primary-foreground">
-              <Phone className="size-5" aria-hidden />
+              <Mail className="size-5" aria-hidden />
             </span>
             <span className="leading-tight">
               <span className="block font-display text-sm font-bold uppercase">Enquiries</span>
@@ -260,6 +370,17 @@ export function Header() {
             >
               <Mail className="size-4" aria-hidden /> {company.email}
             </a>
+            <div className="mt-3 flex flex-col items-center">
+              {company.phones.map((phone) => (
+                <a
+                  key={phone}
+                  href={`tel:${phone.replace(/\s/g, "")}`}
+                  className="inline-flex min-h-11 items-center gap-2 px-4 text-sm transition-colors hover:text-primary"
+                >
+                  <Phone className="size-4" aria-hidden /> {phone}
+                </a>
+              ))}
+            </div>
             <p className="mt-4 text-xs opacity-60">KvK {company.kvk}</p>
           </div>
         </nav>

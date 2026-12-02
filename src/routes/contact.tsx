@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, Clock, Mail, MapPin } from "lucide-react";
+import { Building2, Clock, Mail, MapPin, Phone } from "lucide-react";
 import { useState } from "react";
 import pipes from "@/assets/pipes.jpg";
 import { PageHero } from "@/components/site/PageHero";
@@ -47,7 +47,7 @@ function Contact() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-0 md:grid-cols-3">
+        <div className="mt-12 grid gap-0 md:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg bg-surface p-8">
             <MapPin className="size-7 text-primary" aria-hidden />
             <h3 className="mt-5 text-lg">Our Office</h3>
@@ -66,6 +66,19 @@ function Contact() {
               {company.email}
             </a>
           </div>
+          <div className="rounded-lg bg-surface p-8">
+            <Phone className="size-7 text-primary" aria-hidden />
+            <h3 className="mt-5 text-lg">Our Phone</h3>
+            {company.phones.map((phone) => (
+              <a
+                key={phone}
+                href={`tel:${phone.replace(/\s/g, "")}`}
+                className="mt-2 block text-sm text-muted-foreground hover:text-primary"
+              >
+                {phone}
+              </a>
+            ))}
+          </div>
         </div>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
@@ -83,6 +96,20 @@ function Contact() {
               <li className="flex gap-3">
                 <Mail className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                 {company.email}
+              </li>
+              <li className="flex gap-3">
+                <Phone className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <span>
+                  {company.phones.map((phone) => (
+                    <a
+                      key={phone}
+                      href={`tel:${phone.replace(/\s/g, "")}`}
+                      className="block hover:text-primary"
+                    >
+                      {phone}
+                    </a>
+                  ))}
+                </span>
               </li>
             </ul>
             <div className="mt-8 border-t border-border pt-6">

@@ -28,6 +28,15 @@ export function Footer() {
               >
                 {company.email}
               </a>
+              {company.phones.map((phone) => (
+                <a
+                  key={phone}
+                  href={`tel:${phone.replace(/\s/g, "")}`}
+                  className="mt-2 block text-sm opacity-70 hover:text-primary"
+                >
+                  {phone}
+                </a>
+              ))}
             </div>
 
             <div>
@@ -96,7 +105,7 @@ export function Footer() {
         </div>
       </div>
 
-      <p className="py-6 text-center text-xs text-muted-foreground">
+      <p className="px-5 pb-24 pt-6 text-center text-xs text-muted-foreground sm:pb-6">
         Copyright © {new Date().getFullYear()} {company.name}. All rights reserved.
       </p>
     </footer>

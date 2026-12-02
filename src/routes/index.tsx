@@ -77,7 +77,7 @@ function Home() {
         <div className="absolute inset-0 bg-navy-deep/70" />
         <div className="absolute inset-0 flex items-center">
           <div className="mx-auto w-full max-w-3xl px-5 text-center text-navy-foreground">
-            <p className="kicker">We build the best</p>
+
             <h1 className="mt-4 text-4xl sm:text-5xl">
               Reliable supply of refined petroleum products
             </h1>

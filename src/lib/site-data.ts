@@ -3,6 +3,7 @@ export const company = {
   shortName: "Dordtsche Petroleum",
   address: "Carel Van Bylandtlaan 30, The Hague, 2596 HR, Netherlands",
   email: "info@dordtsche-petrol.nl",
+  phones: ["+31 97005033100", "+31 97005033600"],
   kvk: "27002689",
   hours: "Mon – Fri : 9:00 am – 5:00 pm CET",
   tagline: "Refined Petroleum Supply & Trading",
